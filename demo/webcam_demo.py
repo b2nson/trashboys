@@ -53,7 +53,7 @@ def main():
             y2 = y1 + size
 
             # crop before drawing box to avoid drawing on the crop
-            crop = frame[y1:y2, x1:x2].copy()
+            crop = frame[y1:y2, x1:x2]
 
             # mock prediction
             probs = predict(preprocess(crop))
@@ -71,7 +71,7 @@ def main():
             cv2.putText(frame, f"FPS: {fps:.1f}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 255), 2)
 
             cv2.imshow("Waste Classifier", frame)
-            if cv2.waitKey(1) & 0xFF == ord("q"):
+            if cv2.waitKey(1) == ord("q"):
                 break
 
     finally:
