@@ -21,8 +21,9 @@ from layers import Conv2D, MaxPool2D, Flatten, Linear
 from activation import relu
 from model import CNN
 from losses import cross_entropy, accuracy
-from optimizers import HuffmanEncoding
+from optimizers import Adam
 from training import load_mnist, iterate_minibatches
+from sklearn.cluster import KMeans
 
 np.random.seed(42)
 
@@ -51,7 +52,8 @@ EPOCHS      = 5
 BATCH_SIZE  = 64
 LR          = 0.001
 
-optimizer = HuffmanEncoding(model.parameters(), lr=LR)
+
+optimizer = Adam(model.parameters(), lr=LR, )
 best_test_acc = 0.0
 
 for epoch in range(EPOCHS):
@@ -77,6 +79,38 @@ for epoch in range(EPOCHS):
           f"test acc {test_acc:.3f}")
 
 print(f"\nBest test accuracy: {best_test_acc:.3f}")
+
+def quantize_model(model, k=16):
+
+    for p in model.parameters():
+
+        # Get the NumPy weight array
+        weight = p.data
+
+        # Flatten the weights for KMeans
+        original_shape = weight.shape
+        flattened = weight.reshape(-1, 1)
+
+        # Cluster the weights
+        kmeans = KMeans(
+            n_clusters=min(k, len(flattened)),
+            random_state=0,
+            n_init=10
+        ).fit(flattened)
+
+        # Replace each weight with its centroid
+        quantized = kmeans.cluster_centers_[kmeans.labels_]
+
+        # Restore the original dimensions
+        weight[...] = quantized.reshape(original_shape)
+
+    return model
+
+K = 16
+
+model = quantize_model(model, k=K)
+
+print("Finished weight quantization.")
 
 # --- Save weights --------------------------------------------------------
 weights = {}
