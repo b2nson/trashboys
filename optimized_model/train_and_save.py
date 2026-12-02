@@ -112,28 +112,28 @@ def quantize_model(model, k=16):
 
     for p in model.parameters():
 
-        # Get the NumPy weight array
+        # Get Numpy weights
         weight = p.data
 
-        # Flatten the weights for KMeans
+        # Flatten the weights
         original_shape = weight.shape
         flattened = weight.reshape(-1, 1)
 
-        # Cluster the weights
+        # Put the weights together (cluster)
         kmeans = KMeans(
             n_clusters=min(k, len(flattened)),
             random_state=0,
             n_init=10
         ).fit(flattened)
 
-        # Replace each weight with its centroid
+        # Replace each weight with centroid
         quantized = kmeans.cluster_centers_[kmeans.labels_]
 
-        # Restore the original dimensions
+        # Restore with original dimensions
         weight[...] = quantized.reshape(original_shape)
 
     return model
-
+#Run function above and makes saved model smaller by saving the center value of every weight.
 K = 16
 
 model = quantize_model(model, k=K)
