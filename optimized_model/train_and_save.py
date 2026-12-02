@@ -134,7 +134,7 @@ def quantize_model(model, k=16):
 
     return model
 #Run function above and makes saved model smaller by saving the center value of every weight.
-K = 16
+K = 16 #splits weights into 16 clusters
 
 model = quantize_model(model, k=K)
 
