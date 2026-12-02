@@ -1,4 +1,10 @@
 import numpy as np
+import torch
+import torch.optim as optim
+from torch.autograd import Variable
+from sklearn.cluster import KMeans
+import numpy as np
+import torch.nn as nn
 
 #NEED TO ADD CODE FOR HUFFMAN OPTIMIZATION
 
