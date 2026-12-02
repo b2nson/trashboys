@@ -1,5 +1,5 @@
 import numpy as np
-from .engine import Tensor
+from engine import Tensor
 
 def cross_entropy(logits: Tensor, targets: np.ndarray) -> Tensor:
     """

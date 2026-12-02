@@ -1,4 +1,4 @@
-from .layers import Layer
+from layers import Layer
 
 class Sequential(Layer):
     """

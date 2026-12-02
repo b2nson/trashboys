@@ -13,7 +13,7 @@ def predict(image):
 
 def preprocess(crop):
     color = cv2.cvtColor(crop, cv2.COLOR_BGR2RGB)
-    resized = cv2.resize(color, (64, 64), interpolation=cv2.INTER_AREA)
+    resized = cv2.resize(color, (128, 128), interpolation=cv2.INTER_AREA)
     normalized = resized.astype(np.float32) / 255.0
     return normalized 
 

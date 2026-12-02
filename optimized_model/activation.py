@@ -1,5 +1,5 @@
 import numpy as np
-from .engine import Tensor
+from engine import Tensor
 
 def relu(x: Tensor) -> Tensor:
     """Rectified Linear Unit: max(0, x). Thin wrapper around Tensor.relu()."""

@@ -1,5 +1,5 @@
 import numpy as np
-from .engine import Tensor, conv2d, max_pool2d
+from engine import Tensor, conv2d, max_pool2d
 
 class Layer:
     """Base class — just defines the shared interface."""

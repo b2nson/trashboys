@@ -1,16 +1,17 @@
 """
-train_and_save.py — Run this ONCE locally to train the CNN on real MNIST
-and save the weights to model_weights.npz, which the HF Space app then
-loads at startup (no training happens in the Space).
+train_and_save.py — Run this ONCE locally to train the CNN on the waste
+dataset in ../data, quantize the weights, and save them to model_weights.npz.
 
-Usage (from inside cnn-foundation/, where mnist_data/ already exists):
+Expected layout:
+    data/train/{Landfill,Recycle,Compost}/*.jpg
+    data/test/{Landfill,Recycle,Compost}/*.jpg
+
+Usage:
     python train_and_save.py
-
-Takes ~5-10 min on CPU for 5 epochs over full MNIST (60k samples).
-Produces model_weights.npz alongside this script.
 """
 
 import numpy as np
+import cv2
 import sys
 import os
 
@@ -22,26 +23,51 @@ from activation import relu
 from model import CNN
 from losses import cross_entropy, accuracy
 from optimizers import Adam
-from training import load_mnist, iterate_minibatches
+from training import iterate_minibatches
 from sklearn.cluster import KMeans
 
 np.random.seed(42)
 
-# --- Load real MNIST (point at your local mnist_data directory) ----------
-MNIST_DIR = os.path.join(os.path.dirname(__file__), "..", "examples", "mnist_data")
-print(f"Loading MNIST from {MNIST_DIR} ...")
-train_X, train_y, test_X, test_y = load_mnist(data_dir=MNIST_DIR)
+# --- Load waste dataset --------------------------------------------------
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
+CLASSES  = ["Landfill", "Recycle", "Compost"]  # must match LABELS in demo/webcam_demo.py
+IMG_SIZE = 128                                  # must match preprocess() in demo/webcam_demo.py
+
+
+def load_split(split_dir):
+    """Returns (images uint8 (N, 3, IMG_SIZE, IMG_SIZE), labels int64 (N,))."""
+    images, labels = [], []
+    for label, cls in enumerate(CLASSES):
+        cls_dir = os.path.join(split_dir, cls)
+        for fname in sorted(os.listdir(cls_dir)):
+            if not fname.lower().endswith((".jpg", ".jpeg", ".png")):
+                continue
+            img = cv2.imread(os.path.join(cls_dir, fname))
+            if img is None:
+                print(f"  skipping unreadable image: {cls}/{fname}")
+                continue
+            img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+            img = cv2.resize(img, (IMG_SIZE, IMG_SIZE), interpolation=cv2.INTER_AREA)
+            images.append(img.transpose(2, 0, 1))  # HWC -> CHW
+            labels.append(label)
+    return np.stack(images), np.array(labels, dtype=np.int64)
+
+
+print(f"Loading dataset from {DATA_DIR} ...")
+train_X, train_y = load_split(os.path.join(DATA_DIR, "train"))
+test_X,  test_y  = load_split(os.path.join(DATA_DIR, "test"))
 print(f"  train: {train_X.shape}  test: {test_X.shape}")
+print(f"  train class counts: {dict(zip(CLASSES, np.bincount(train_y, minlength=len(CLASSES))))}")
 
 #TEST WITH MORE LAYERS
 # --- Build model ---------------------------------------------------------
 model = CNN(
-    Conv2D(in_channels=1, out_channels=8, kernel_size=3, pad=1), relu,
-    MaxPool2D(pool_size=2),          # 28x28 -> 14x14
+    Conv2D(in_channels=3, out_channels=8, kernel_size=3, pad=1), relu,
+    MaxPool2D(pool_size=2),          # IMG_SIZE -> IMG_SIZE/2
     Conv2D(in_channels=8, out_channels=16, kernel_size=3, pad=1), relu,
-    MaxPool2D(pool_size=2),          # 14x14 -> 7x7
+    MaxPool2D(pool_size=2),          # IMG_SIZE/2 -> IMG_SIZE/4
     Flatten(),
-    Linear(in_features=16 * 7 * 7, out_features=10),
+    Linear(in_features=16 * (IMG_SIZE // 4) ** 2, out_features=len(CLASSES)),
 )
 
 n_params = sum(p.data.size for p in model.parameters())
@@ -61,16 +87,18 @@ for epoch in range(EPOCHS):
 
     for xb, yb in iterate_minibatches(train_X, train_y, batch_size=BATCH_SIZE, shuffle=True, seed=epoch):
         optimizer.zero_grad()
-        logits = model(Tensor(xb))
+        logits = model(Tensor(xb / 255.0))
         loss   = cross_entropy(logits, yb)
         loss.backward()
         optimizer.step()
         epoch_losses.append(loss.data.item())
         epoch_accs.append(accuracy(logits, yb))
 
-    # Eval on test set every epoch
-    test_logits = model(Tensor(test_X))
-    test_acc    = accuracy(test_logits, test_y)
+    # Eval on test set every epoch (batched — full-set im2col would need several GB)
+    correct = 0.0
+    for xb, yb in iterate_minibatches(test_X, test_y, batch_size=64, shuffle=False):
+        correct += accuracy(model(Tensor(xb / 255.0)), yb) * len(yb)
+    test_acc = correct / len(test_y)
     best_test_acc = max(best_test_acc, test_acc)
 
     print(f"Epoch {epoch+1}/{EPOCHS} | "
