@@ -19,7 +19,7 @@ model = CNN(
 )
 
 # load the trained weights into the model
-weights = np.load("model/model_weights.npz")
+weights = np.load("model/optimized_model_weights.npz")
 params = model.parameters()
 
 params[0].data = weights["param_0"] 

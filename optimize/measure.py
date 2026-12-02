@@ -2,7 +2,7 @@ import os
 import time
 import numpy as np
 
-def accuracy(predict, X, y):
+def accuracy(predict, X, y): # how often is it accurate
     correct = 0
 
     for image, label in zip(X, y):
@@ -13,10 +13,10 @@ def accuracy(predict, X, y):
 
     return correct / len(y)
 
-def model_size(path):
+def model_size(path): # how big is the saved file
     return os.path.getsize(path)
 
-def inference_time(predict, X, n_warmup=5):
+def inference_time(predict, X, n_warmup=5): # how fast it takes per image
     # Warm-up
     for i in range(n_warmup):
         predict(X[i])

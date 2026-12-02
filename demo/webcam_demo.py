@@ -45,7 +45,7 @@ def main():
         x2 = x1 + size 
         y2 = y1 + size
 
-        # crop the center box (region of interest)
+        # crop the center box
         crop = frame[y1:y2, x1:x2]
 
         # predict
