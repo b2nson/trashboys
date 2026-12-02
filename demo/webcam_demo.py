@@ -1,9 +1,8 @@
 import time
 import cv2
 import numpy as np
-from demo.predict import predict
+from demo.predict import predict, CLASSES
 
-LABELS = ["Landfill", "Recycle", "Compost"]
 
 def preprocess(crop):
     color = cv2.cvtColor(crop, cv2.COLOR_BGR2RGB) # convert to RGB
@@ -26,7 +25,7 @@ def main():
 
     while True:
         now = time.perf_counter() # current time
-        dt = now - prev # how long 1 frame took
+        frame_time = now - prev # how long 1 frame took
         prev = now # update prev time 
 
         ok, frame = cap.read() 
@@ -46,7 +45,7 @@ def main():
         x2 = x1 + size 
         y2 = y1 + size
 
-        # crop before drawing box to avoid drawing on the crop
+        # crop the center box (region of interest)
         crop = frame[y1:y2, x1:x2]
 
         # predict
@@ -58,10 +57,10 @@ def main():
 
 
         i = np.argmax(avg_probs) # get best class
-        text = LABELS[i] + " " + str(round(avg_probs[i] * 100, 2)) + "%"
+        text = CLASSES[i] + " " + str(round(avg_probs[i] * 100, 2)) + "%"
 
         # draw box, label, FPS
-        fps = 1 / dt
+        fps = 1 / frame_time
         cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
         cv2.putText(frame, text, (x1, y1 - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 255, 0), 2)
         cv2.putText(frame, "FPS: " + str(round(fps, 1)), (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 255), 2)
