@@ -2,12 +2,7 @@ import numpy as np
 from engine import Tensor
 
 def cross_entropy(logits: Tensor, targets: np.ndarray) -> Tensor:
-    """
-    logits  : Tensor of shape (N, num_classes) — raw, unnormalized scores
-    targets : integer NumPy array of shape (N,) — class indices in [0, num_classes)
-
-    Returns a scalar Tensor: mean negative log-likelihood over the batch.
-    """
+    
     N, num_classes = logits.shape
     targets = np.asarray(targets, dtype=np.int64)
 
@@ -34,7 +29,7 @@ def cross_entropy(logits: Tensor, targets: np.ndarray) -> Tensor:
 
 
 def accuracy(logits: Tensor, targets: np.ndarray) -> float:
-    """Fraction of correct predictions — convenience metric, not differentiable."""
+    #Checks for accuracy
     preds = np.argmax(logits.data, axis=1)
     targets = np.asarray(targets)
     return float(np.mean(preds == targets))
