@@ -1,6 +1,5 @@
 import numpy as np
 
-#NEED TO ADD CODE FOR HUFFMAN OPTIMIZATION
 
 class Optimizer:
     """Base class — shared parameter storage and zero_grad."""
