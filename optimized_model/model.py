@@ -1,10 +1,6 @@
 from layers import Layer
 
 class Sequential(Layer):
-    """
-    Chains a list of callables (Layer instances and/or plain functions like
-    `relu`) into a single forward pass, applied in order.
-    """
 
     def __init__(self, *stages):
         self.stages = list(stages)
