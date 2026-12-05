@@ -1,21 +1,6 @@
 import numpy as np
 
 def _sum_to_shape(grad: np.ndarray, shape: tuple) -> np.ndarray:
-    """
-    Reduce `grad` down to `shape` by summing over broadcasted dimensions.
-
-    This is the inverse of NumPy broadcasting. If a Tensor of shape `shape`
-    was broadcast (during the forward pass) to participate in an op that
-    produced a larger-shaped output, the gradient flowing back has the
-    *larger* shape. We must sum it back down to `shape` before assigning it
-    to that Tensor's `.grad`, or shapes won't match.
-
-    Two cases handled:
-      1. Extra leading dimensions (e.g. shape () broadcast to (3, 4)):
-         sum over those leading axes entirely.
-      2. Size-1 dimensions that were stretched (e.g. shape (1, 4) broadcast
-         to (3, 4)): sum over that axis, keeping it as size 1.
-    """
     # Case 1: grad has more dimensions than the target shape — sum off the
     # extra leading axes (NumPy broadcasting always aligns from the right).
     ndims_added = grad.ndim - len(shape)
@@ -123,10 +108,6 @@ class Tensor:
         """
         Matrix multiplication. Supports the standard 2D case (batch, in) @
         (in, out) -> (batch, out), which is all `Linear` layers need.
-
-        Backward rule (standard matmul gradient):
-            dL/dA = dL/dC @ B.T
-            dL/dB = A.T @ dL/dC
         """
         assert isinstance(other, Tensor), "matmul requires a Tensor operand"
         out = Tensor(self.data @ other.data, (self, other), "matmul")
@@ -241,9 +222,6 @@ class Tensor:
     def __getitem__(self, idx):
         return self.getitem(idx)
 
-    # ------------------------------------------------------------------
-    # Reflected / derived arithmetic (mirrors ann-foundation's Value)
-    # ------------------------------------------------------------------
     def __neg__(self):
         return self * -1.0
 
@@ -266,9 +244,6 @@ class Tensor:
     def __rtruediv__(self, other):
         return other * self ** -1.0
 
-    # ------------------------------------------------------------------
-    # backward(): build topological order, then apply chain rule in reverse
-    # ------------------------------------------------------------------
     def backward(self):
         """
         Run reverse-mode autodiff from this Tensor back through the graph.
@@ -315,12 +290,7 @@ class Tensor:
 # ==========================================================================
 
 def _im2col(x: np.ndarray, kh: int, kw: int, stride: int, pad: int) -> np.ndarray:
-    """
-    x: (N, C, H, W) -> columns: (C*kh*kw, N*out_h*out_w)
-
-    Each column holds one flattened receptive-field patch, so a convolution
-    becomes `W_flat @ columns`.
-    """
+    
     N, C, H, W = x.shape
     out_h = (H + 2 * pad - kh) // stride + 1
     out_w = (W + 2 * pad - kw) // stride + 1
@@ -339,15 +309,7 @@ def _im2col(x: np.ndarray, kh: int, kw: int, stride: int, pad: int) -> np.ndarra
 
 
 def _col2im(cols: np.ndarray, x_shape: tuple, kh: int, kw: int, stride: int, pad: int) -> np.ndarray:
-    """
-    Inverse of `_im2col`: scatter-add columns back into an (N, C, H, W) image.
-
-    This is exactly the backward pass of im2col — wherever im2col *read* a
-    value into multiple columns (because overlapping receptive fields share
-    pixels), col2im must *add* the incoming gradient back into every one of
-    those positions, since the chain rule sums contributions from every path
-    a value took through the forward computation.
-    """
+    
     N, C, H, W = x_shape
     out_h = (H + 2 * pad - kh) // stride + 1
     out_w = (W + 2 * pad - kw) // stride + 1
@@ -367,21 +329,7 @@ def _col2im(cols: np.ndarray, x_shape: tuple, kh: int, kw: int, stride: int, pad
 
 
 def conv2d(x: "Tensor", weight: "Tensor", bias: "Tensor" = None, stride: int = 1, pad: int = 0) -> "Tensor":
-    """
-    2D convolution as a Tensor graph op.
 
-    Shapes
-    ------
-    x      : (N, C_in, H, W)
-    weight : (C_out, C_in, kh, kw)
-    bias   : (C_out,) or None
-    output : (N, C_out, out_h, out_w)
-
-    Implementation: im2col turns the convolution into one matmul
-    (`weight_flat @ columns`), which is both fast and makes the backward
-    pass simple — it's just a matmul backward, plus col2im to undo the
-    patch-unrolling on the way back to the input's gradient.
-    """
     N, C_in, H, W = x.data.shape
     C_out, _, kh, kw = weight.data.shape
     out_h = (H + 2 * pad - kh) // stride + 1
@@ -421,17 +369,7 @@ def conv2d(x: "Tensor", weight: "Tensor", bias: "Tensor" = None, stride: int = 1
 
 
 def max_pool2d(x: "Tensor", pool_size: int = 2, stride: int = None) -> "Tensor":
-    """
-    2D max pooling as a Tensor graph op.
 
-    Shapes: x (N, C, H, W) -> out (N, C, out_h, out_w)
-
-    Backward rule: gradient flows ONLY to the position that was the max in
-    each pooling window (every other position in the window gets zero
-    gradient, since infinitesimally changing a non-max value doesn't change
-    the max). We record the argmax positions on the forward pass and scatter
-    the incoming gradient back to exactly those positions on the backward pass.
-    """
     if stride is None:
         stride = pool_size
     N, C, H, W = x.data.shape
