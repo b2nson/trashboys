@@ -2,7 +2,6 @@ import numpy as np
 from engine import Tensor, conv2d, max_pool2d
 
 class Layer:
-    """Base class — just defines the shared interface."""
 
     def parameters(self):
         return []
@@ -15,21 +14,6 @@ class Layer:
         raise NotImplementedError
 
 class Conv2D(Layer):
-    """
-    2D convolutional layer.
-
-    Parameters
-    ----------
-    in_channels, out_channels : int
-    kernel_size : int (square kernels only, e.g. 3 -> 3x3)
-    stride, pad : int
-    bias : bool — whether to learn an additive bias per output channel
-
-    Weight shape: (out_channels, in_channels, kernel_size, kernel_size)
-    Initialized with Xavier/Glorot uniform scaling based on fan-in, which
-    keeps activation variance stable across layers at the start of training
-    — the same fix that resolved ann-foundation's stuck-loss bug.
-    """
 
     def __init__(self, in_channels, out_channels, kernel_size, stride=1, pad=0, bias=True):
         self.stride = stride
@@ -51,7 +35,6 @@ class Conv2D(Layer):
 
 
 class MaxPool2D(Layer):
-    """2D max pooling layer. No learnable parameters."""
 
     def __init__(self, pool_size=2, stride=None):
         self.pool_size = pool_size
@@ -68,17 +51,6 @@ class MaxPool2D(Layer):
 
 
 class Linear(Layer):
-    """
-    Fully connected layer: y = x @ W + b
-
-    Parameters
-    ----------
-    in_features, out_features : int
-    bias : bool
-
-    Weight shape: (in_features, out_features). Xavier-uniform init, same
-    rationale as Conv2D.
-    """
 
     def __init__(self, in_features, out_features, bias=True):
         limit = np.sqrt(6.0 / (in_features + out_features))
@@ -100,12 +72,6 @@ class Linear(Layer):
 
 
 class Flatten(Layer):
-    """
-    Flattens all dimensions after the batch dimension: (N, C, H, W) -> (N, C*H*W).
-
-    Needed to transition from convolutional feature maps to a fully
-    connected classifier head.
-    """
 
     def __call__(self, x):
         n = x.shape[0]
