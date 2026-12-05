@@ -21,8 +21,3 @@ def iterate_minibatches(X, y, batch_size=32, shuffle=True, seed=None):
     for start in range(0, n, batch_size):
         batch_idx = indices[start:start + batch_size]
         yield X[batch_idx], y[batch_idx]
-
-    fig.tight_layout()
-    if save_path:
-        fig.savefig(save_path, dpi=150, bbox_inches="tight")
-    return fig
