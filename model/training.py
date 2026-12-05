@@ -5,23 +5,6 @@ import urllib.request
 import numpy as np
 import matplotlib.pyplot as plt
 
-
-def _read_idx_images(path_gz):
-    with gzip.open(path_gz, "rb") as f:
-        magic, n, rows, cols = struct.unpack(">IIII", f.read(16))
-        buf = f.read(n * rows * cols)
-        data = np.frombuffer(buf, dtype=np.uint8).reshape(n, 1, rows, cols)
-    return data.astype(np.float64)
-
-
-def _read_idx_labels(path_gz):
-    with gzip.open(path_gz, "rb") as f:
-        magic, n = struct.unpack(">II", f.read(8))
-        buf = f.read(n)
-        labels = np.frombuffer(buf, dtype=np.uint8)
-    return labels.astype(np.int64)
-
-
 def iterate_minibatches(X, y, batch_size=32, shuffle=True, seed=None):
     """
     Yields (X_batch, y_batch) pairs covering the full dataset once.
