@@ -60,7 +60,6 @@ test_X,  test_y  = load_split(os.path.join(DATA_DIR, "test"))
 print(f"  train: {train_X.shape}  test: {test_X.shape}")
 print(f"  train class counts: {dict(zip(CLASSES, np.bincount(train_y, minlength=len(CLASSES))))}")
 
-#TEST WITH MORE LAYERS
 # --- Build model ---------------------------------------------------------
 model = CNN(
     Conv2D(in_channels=3, out_channels=8, kernel_size=3, pad=1), relu,
