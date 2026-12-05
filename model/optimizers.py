@@ -2,7 +2,6 @@ import numpy as np
 
 
 class Optimizer:
-    """Base class — shared parameter storage and zero_grad."""
 
     def __init__(self, parameters):
         self.parameters = list(parameters)
