@@ -2,7 +2,6 @@ import tensorflow as tf
 
 print(tf.config.list_physical_devices('GPU'))
 
-#TEST AS IS AND ADD MORE LAYERS LATER
 
 # In the tf.keras.layers package, layers are objects. To construct a layer,
 # simply construct the object. Most layers take as a first argument the number
